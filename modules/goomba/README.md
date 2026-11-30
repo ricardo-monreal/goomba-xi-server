@@ -1,8 +1,8 @@
 # Goomba XI modules
 
-Your own server changes, kept apart from LandSandBoat so `goomba update` never overwrites them.
+Your own server changes, kept apart from the base server so `goomba update` never overwrites them.
 `sudo goomba apply` copies this folder to `/opt/goomba/server/modules/goomba` and adds it, as the
-line `goomba`, to the end of LandSandBoat's `modules/init.txt` (after the era modules listed in
+line `goomba`, to the end of the base server's `modules/init.txt` (after the era modules listed in
 `GOOMBA_ERA_MODULES`), so everything here loads last.
 
 | Kind | Put it in | After a change |
@@ -31,7 +31,17 @@ mobs on your side, like Garrison soldiers, with a player look). `lua/crowds_chat
 and the in-game `!crowd` / `!crowd field` commands. The spot and gear data in `lua/crowds_data.lua`
 is generated from this server's own tables, item data and navmeshes by `tools/crowds/gen-crowds-data.sh`
 (re-run after a `goomba update`). Ported from [xi-forever-offline](https://github.com/Hurami89/xi-forever-offline)
-(Hurami89, GPL v3); the bot-players half of its living world (which needs a custom C++ module) is not included.
+(Hurami89, GPL v3).
+
+`cpp/bots.cpp` + `lua/bots*.lua` are the **bot players**: a roster of autonomous characters the map
+server plays itself (real `chars` rows, no game window) that level up, gear up, craft, hunt, form
+linkshells and party with you. The C++ side only builds on the **Phoenix** base (it uses Phoenix's
+per-opcode packet handlers). It ships **off** (`lua/bots_config.lua`): no characters are created until
+you run `sudo goomba bots on` (after one `sudo goomba update` to compile `bots.cpp`). Manage it with
+`sudo goomba bots on|off|roster <n>|online <n>` or in game with `!bots`. The gear/craft/trade data
+(`lua/bots_gear_data.lua`, `lua/bots_craft_data.lua`, `lua/bots_trade_names.lua`) comes from
+`tools/crowds/gen-bots-data.sh` (re-run after a `goomba update`); the bots run without it. Also ported
+from xi-forever-offline (GPL v3), where it is a proof-of-concept — treat it as experimental.
 
 `sql/accounts_login_tokens.sql` is the table behind the launcher's sign-in (see `patches/` at the
 top of this repository); leave it in place.

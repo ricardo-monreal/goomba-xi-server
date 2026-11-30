@@ -128,7 +128,7 @@ Moving to a newer base-server commit, switching between Phoenix and upstream Lan
 
 Goomba XI matches the Era-DATs the launcher ships: the original game through Treasures of Aht Urhgan, Level 75 cap unlocked through Maat's quests, and later systems (Records of Eminence, Field/Grounds manuals, home point teleports, Mog Garden, …) turned off. See `settings/main.lua` and `GOOMBA_ERA_MODULES`.
 
-It is meant to be playable solo or in a small group: trusts are on, up to five at once under retail's zone and battlefield rules (`modules/goomba/lua/solo_trusts.lua`), the Trust Liaison in Lower Jeuno sells 102 more for conquest points (Geomancer, Rune Fencer, Dancer and Scholar trusts are blocked), EXP, skill-up, crafting and fishing skill-up rates are raised and fishing is on (`settings/main.lua`, `settings/map.lua`). An optional Auction House bot keeps the AH stocked and buys what players list: `sudo goomba ahbot on` ([docs/auction-house.md](docs/auction-house.md)).
+It is meant to be playable solo or in a small group: trusts are on, up to five at once under retail's zone and battlefield rules (`modules/goomba/lua/solo_trusts.lua`), the Trust Liaison in Lower Jeuno sells 102 more for conquest points (Geomancer, Rune Fencer, Dancer and Scholar trusts are blocked), EXP, skill-up, crafting and fishing skill-up rates are raised and fishing is on (`settings/main.lua`, `settings/map.lua`). A living world fills the towns and field with adventurers, and an optional roster of autonomous **bot players** (off by default: `sudo goomba bots on`) can level, craft, hunt and party alongside you ([docs/features.md](docs/features.md)). An optional Auction House bot keeps the AH stocked and buys what players list: `sudo goomba ahbot on` ([docs/auction-house.md](docs/auction-house.md)).
 
 ## Without GitHub
 
@@ -136,6 +136,6 @@ Goomba XI can be installed, updated and built entirely from your own machines: a
 
 ## Credits and license
 
-Built on [Phoenix](https://github.com/phoenixffxi/Phoenix), a 75-era fork of [LandSandBoat](https://github.com/LandSandBoat/server); the launch-token sign-in, Era-DATs and xiloader also come from the Phoenix project. Based on the Bahamut XI server scripts. The living-world modules (`modules/goomba/lua/crowds*`) and their data generator (`tools/crowds/`) are ported from [xi-forever-offline](https://github.com/Hurami89/xi-forever-offline) by Hurami89 (GPL v3).
+Built on [Phoenix](https://github.com/phoenixffxi/Phoenix), a 75-era fork of [LandSandBoat](https://github.com/LandSandBoat/server); the launch-token sign-in, Era-DATs and xiloader also come from the Phoenix project. Based on the Bahamut XI server scripts. The living-world modules (`modules/goomba/lua/crowds*`), the optional bot players (`modules/goomba/cpp/bots.cpp` + `lua/bots*`) and their data generators (`tools/crowds/`) are ported from [xi-forever-offline](https://github.com/Hurami89/xi-forever-offline) by Hurami89 (GPL v3).
 
 The scripts and settings in this repository are released under the GNU GPL v3, the same license as LandSandBoat and Phoenix. FINAL FANTASY XI is a registered trademark of Square Enix Holdings Co., Ltd.; Goomba XI is not affiliated with or endorsed by Square Enix.

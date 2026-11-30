@@ -53,7 +53,18 @@ then `sudo goomba update`. On upstream LandSandBoat the launch-token patch is ap
    sudo git commit -m "LandSandBoat <short hash>"
    ```
 
-6. **Check:** `goomba status`, log in, zone a few times. Rebuild the website too (`sudo goomba web-update`) so its game tables (experience, item stats, ferries) come from the new data.
+6. **Regenerate the living-world and bot data** from the new checkout so it matches the new item/recipe tables:
+
+   ```bash
+   cd /opt/goomba-xi-server
+   bash tools/crowds/gen-crowds-data.sh /opt/goomba/server    # ambient crowds / field parties
+   bash tools/crowds/gen-bots-data.sh  /opt/goomba/server     # bot players' gear/craft/trade (if you use them)
+   sudo goomba apply && sudo goomba restart game
+   sudo git add -A modules/goomba/lua
+   sudo git commit -m "Regenerate living-world + bot data"
+   ```
+
+7. **Check:** `goomba status`, log in, zone a few times. Rebuild the website too (`sudo goomba web-update`) so its game tables (experience, item stats, ferries) come from the new data.
 
 ### If the client version changed
 

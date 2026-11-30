@@ -39,7 +39,26 @@ Towns and the field feel populated (`modules/goomba/lua/crowds.lua` and friends)
 - **Field parties:** adventurer camps outside town that play like a real 75-era exp party — a puller pulls, a tank holds hate, a WHM cures, a RDM/BRD refreshes and debuffs, damage dealers build TP and close skillchains, the BLM magic-bursts, and they rest between pulls (and can wipe). They never take a monster near a player.
 - **Chatter:** the crowd shouts and makes small talk (canned lines). Local AI chat (Ollama) is off on this server.
 
-Defaults are in `modules/goomba/lua/crowds_config.lua` (crowd size, field parties on/off, disabled zones); in game, `!crowd` and `!crowd field` adjust them for the current run. The data in `crowds_data.lua` is generated from this server's own files by `tools/crowds/gen-crowds-data.sh` — re-run it after a `goomba update`. Ported from [xi-forever-offline](https://github.com/Hurami89/xi-forever-offline) (GPL v3); its autonomous bot-players (a custom C++ module) are not included.
+Defaults are in `modules/goomba/lua/crowds_config.lua` (crowd size, field parties on/off, disabled zones); in game, `!crowd` and `!crowd field` adjust them for the current run. The data in `crowds_data.lua` is generated from this server's own files by `tools/crowds/gen-crowds-data.sh` — re-run it after a `goomba update`. Ported from [xi-forever-offline](https://github.com/Hurami89/xi-forever-offline) (GPL v3).
+
+## Bot players (optional, off by default)
+
+A roster of **autonomous characters** — real character rows the map server plays itself, the way LandSandBoat's test framework plays test characters: no game window, loaded with the server's own code, driven by the same client packets a real client sends. Unlike the ambient crowds (which are visual only), bot players level up across jobs, buy gear, craft, hunt NMs, form linkshells, and can invite you or join your party. They exist only while a real player is online.
+
+This needs the C++ module `modules/goomba/cpp/bots.cpp`, which only builds on the **Phoenix** base (it uses Phoenix's per-opcode packet handlers). It ships **off**: no bot characters are created in the `chars` table until you turn it on.
+
+```bash
+sudo goomba update            # once, to compile bots.cpp into the map server
+sudo goomba bots on           # start the roster (creates characters a few at a time)
+sudo goomba bots roster 200   # how many characters exist (0-600)
+sudo goomba bots online 80    # how many are logged in at once (0-550)
+sudo goomba bots              # show current settings
+sudo goomba bots off          # everyone logs out; no new characters
+```
+
+In game: `!bots`, `!bots list`, `!bots online <n>`, `!bots on` / `!bots off`. Commit `modules/goomba/lua/bots_config.lua` to keep your choice across updates.
+
+The gear/craft/trade data (`bots_gear_data.lua`, `bots_craft_data.lua`, `bots_trade_names.lua`) is generated from this server's item tables and the bundled HorizonXI market prices by `tools/crowds/gen-bots-data.sh` — re-run it after a `goomba update`. The bots run without it (those extras just stay off until it exists). Local AI chat (Ollama) is off; the bots use canned lines. Ported from [xi-forever-offline](https://github.com/Hurami89/xi-forever-offline) (GPL v3), where it is a proof-of-concept — treat it as experimental, test on a snapshot first, and back it out with `sudo goomba bots off`.
 
 ## Quests
 

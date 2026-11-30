@@ -19,7 +19,8 @@
 #   sudo bin/goomba web-items      Import item names and icons for the website (from Era-DATs)
 #   sudo bin/goomba docs           Rebuild the offline docs site and reference lists from this server
 #   sudo bin/goomba crowds [field] on|off   Living world: ambient crowds / field parties on or off
-#        bin/goomba version        Goomba XI, LandSandBoat and website versions
+#   sudo bin/goomba bots on|off|roster <n>|online <n>   Bot players (autonomous characters; off by default)
+#        bin/goomba version        Goomba XI, base server and website versions
 #
 # Configuration: /etc/goomba/goomba.conf (from config/goomba.conf.example).
 
@@ -1040,6 +1041,42 @@ cmd_crowds() {
   ok "$label: $val (applied, game restarted). Commit crowds_config.lua to keep it across updates."
 }
 
+# Bot players (autonomous characters, modules/goomba/cpp/bots.cpp + bots*.lua). Off by default: nothing
+# is written to the chars table until turned on. roster = how many bot characters exist; online = how many
+# are logged in at once.
+cmd_bots() {
+  local conf="$REPO_DIR/modules/goomba/lua/bots_config.lua"
+  [[ -f "$conf" ]] || die "bots_config.lua not found (is the bot-players module present?)"
+  local action="${1:-}"
+  if [[ -z "$action" ]]; then
+    local e r o
+    e="$(sed -n 's/.*enabled[[:space:]]*=[[:space:]]*\(true\|false\).*/\1/p' "$conf" | head -1)"
+    r="$(sed -n 's/.*roster[[:space:]]*=[[:space:]]*\([0-9]\{1,\}\).*/\1/p' "$conf" | head -1)"
+    o="$(sed -n 's/.*online[[:space:]]*=[[:space:]]*\([0-9]\{1,\}\).*/\1/p' "$conf" | head -1)"
+    printf 'Bot players: %s\nRoster:      %s characters\nOnline:      up to %s at a time\n' "${e:-unknown}" "${r:-?}" "${o:-?}"
+    echo 'Change: sudo goomba bots on|off | roster <0-600> | online <0-550>'
+    return 0
+  fi
+  need_root bots
+  load_conf
+  local msg
+  case "$action" in
+    on|true|enable)    perl -0pi -e 's/([{,]\s*enabled\s*=\s*)(?:true|false)/${1}true/'  "$conf"; msg="Bot players: on" ;;
+    off|false|disable) perl -0pi -e 's/([{,]\s*enabled\s*=\s*)(?:true|false)/${1}false/' "$conf"; msg="Bot players: off" ;;
+    roster) local n="${2:-}"; [[ "$n" =~ ^[0-9]+$ ]] || die "use: sudo goomba bots roster <0-600>"; (( n > 600 )) && n=600; perl -0pi -e "s/([{,]\\s*roster\\s*=\\s*)\\d+/\${1}${n}/" "$conf"; msg="Bot roster: $n characters" ;;
+    online) local n="${2:-}"; [[ "$n" =~ ^[0-9]+$ ]] || die "use: sudo goomba bots online <0-550>"; (( n > 550 )) && n=550; perl -0pi -e "s/([{,]\\s*online\\s*=\\s*)\\d+/\${1}${n}/" "$conf"; msg="Bots online: up to $n at a time" ;;
+    *) die "use: sudo goomba bots on|off | roster <0-600> | online <0-550>" ;;
+  esac
+  apply_overlay
+  local units; read -ra units <<<"$(units_for game)"
+  systemctl reset-failed "${units[@]}" 2>/dev/null || true
+  systemctl restart "${units[@]}"
+  ok "$msg (applied, game restarted). Commit bots_config.lua to keep it across updates."
+  case "$action" in
+    on|true|enable) echo "Note: bot players need bots.cpp compiled in. If you haven't rebuilt since adding them, run: sudo goomba update" ;;
+  esac
+}
+
 main() {
   local cmd="${1:-help}"; shift || true
   case "$cmd" in
@@ -1061,8 +1098,9 @@ main() {
     web-items) need_root web-items; load_conf; web_items ;;
     docs) need_root docs; load_conf; cmd_docs ;;
     crowds) cmd_crowds "$@" ;;
+    bots) cmd_bots "$@" ;;
     version|--version) cmd_version ;;
-    help|-h|--help) sed -n '2,24p' "$(readlink -f "${BASH_SOURCE[0]}")" | sed 's/^# \{0,1\}//' ;;
+    help|-h|--help) sed -n '2,25p' "$(readlink -f "${BASH_SOURCE[0]}")" | sed 's/^# \{0,1\}//' ;;
     *) die "unknown command '$cmd' (see: goomba help)" ;;
   esac
 }

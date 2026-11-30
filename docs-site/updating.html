@@ -71,6 +71,15 @@ sudo git add -A modules/goomba_era config/goomba.conf.example
 sudo git commit -m &quot;LandSandBoat &lt;short hash&gt;&quot;
 </code></pre>
 </li>
+<li><p><strong>Regenerate the living-world and bot data</strong> from the new checkout so it matches the new item/recipe tables:</p>
+<pre><code class="language-bash">cd /opt/goomba-xi-server
+bash tools/crowds/gen-crowds-data.sh /opt/goomba/server    # ambient crowds / field parties
+bash tools/crowds/gen-bots-data.sh  /opt/goomba/server     # bot players&#39; gear/craft/trade (if you use them)
+sudo goomba apply &amp;&amp; sudo goomba restart game
+sudo git add -A modules/goomba/lua
+sudo git commit -m &quot;Regenerate living-world + bot data&quot;
+</code></pre>
+</li>
 <li><p><strong>Check:</strong> <code>goomba status</code>, log in, zone a few times. Rebuild the website too (<code>sudo goomba web-update</code>) so its game tables (experience, item stats, ferries) come from the new data.</p>
 </li>
 </ol>
