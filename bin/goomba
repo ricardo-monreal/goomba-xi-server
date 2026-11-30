@@ -59,6 +59,11 @@ load_conf() {
   # Auction House bot settings (goomba.conf may override; see config/goomba.conf.example).
   : "${AHBOT_VERSION:=7.0.1}" "${AHBOT_REF:=8a42d681e6c94437bade0d4d03d9a8ac9234db0f}" "${AHBOT_NAME:=Goomba AH}" "${AHBOT_TICK:=30}" "${AHBOT_RESTOCK:=3600}"
   : "${AHBOT_STOCK_SINGLE:=3}" "${AHBOT_STOCK_STACKS:=3}" "${AHBOT_PRICE_MULTIPLIER:=1.0}"
+  # Living world and bot players (from the base server; see config/goomba.conf.example). Bots ship OFF.
+  : "${GOOMBA_BOTS:=off}" "${GOOMBA_BOTS_ROSTER:=100}" "${GOOMBA_BOTS_ONLINE:=50}"
+  : "${GOOMBA_CROWDS:=on}" "${GOOMBA_CROWDS_FIELD:=on}"
+  # Base-server modules to switch off on this server (branded / novelty content). Space-separated init.txt entries.
+  : "${GOOMBA_PRUNE_MODULES:=custom/sql/forever_beta_shirt.sql custom/lua/forever_beta_shirt.lua custom/sql/forever_patch.sql custom/lua/forever_patch.lua custom/sql/forever_jeans.sql custom/lua/forever_jeans.lua custom/sql/forever_gloves.sql custom/lua/forever_gloves.lua custom/sql/forever_whistle.sql custom/lua/forever_whistle.lua custom/lua/forever_ring.lua custom/sql/foreverpole.sql custom/lua/foreverpole.lua custom/lua/tutorial_forever.lua custom/sql/foxi_polo.sql}"
   SERVER_DIR="$GOOMBA_ROOT/server"
   BUILD_DIR="$GOOMBA_ROOT/build"
   VENV="$GOOMBA_ROOT/venv"
@@ -377,6 +382,35 @@ apply_overlay() {
     echo "goomba"
   } >> "$init"
   chown "$GOOMBA_USER:$GOOMBA_USER" "$init"
+
+  # Switch off base-server modules we don't want on this server (branded / novelty content):
+  # comment their lines in init.txt. Undone by the checkout above on every run, so it's re-applied
+  # from GOOMBA_PRUNE_MODULES each time. Lines that aren't present are skipped.
+  # (The base's init.txt may use CRLF line endings, so allow an optional trailing \r.)
+  local pruned=0 m
+  for m in ${GOOMBA_PRUNE_MODULES:-}; do
+    if as_user perl -0pi -e "BEGIN{\$n=0} \$n += s{^\Q$m\E\r?\$}{# $m (off: GOOMBA_PRUNE_MODULES)}mg; END{exit(\$n?0:1)}" "$init"; then
+      pruned=$((pruned+1))
+    fi
+  done
+  (( pruned > 0 )) && ok "switched off $pruned base module line(s) (GOOMBA_PRUNE_MODULES)"
+
+  # Stamp the living-world / bot-player config the base modules read (they are normally written by
+  # that project's own launcher, which this server doesn't use). Kept out of git: it is regenerated
+  # here from goomba.conf, so `goomba bots` / `goomba crowds` just change the conf and re-apply.
+  local custom_lua="$SERVER_DIR/modules/custom/lua"
+  if [[ -d "$custom_lua" ]]; then
+    local be="false" ce="false" cf="false"
+    [[ "${GOOMBA_BOTS:-off}" == on ]] && be="true"
+    [[ "${GOOMBA_CROWDS:-on}" == on ]] && ce="true"
+    [[ "${GOOMBA_CROWDS_FIELD:-on}" == on ]] && cf="true"
+    printf -- '-- Written by bin/goomba from goomba.conf (GOOMBA_BOTS*). Do not edit here.\nreturn { enabled = %s, roster = %d, online = %d }\n' \
+      "$be" "$(( ${GOOMBA_BOTS_ROSTER:-100} ))" "$(( ${GOOMBA_BOTS_ONLINE:-50} ))" > "$custom_lua/bots_config.lua"
+    printf -- '-- Written by bin/goomba from goomba.conf (GOOMBA_CROWDS*). Do not edit here.\nreturn { enabled = %s, field = %s }\n' \
+      "$ce" "$cf" > "$custom_lua/crowds_config.lua"
+    chown "$GOOMBA_USER:$GOOMBA_USER" "$custom_lua/bots_config.lua" "$custom_lua/crowds_config.lua"
+  fi
+
   install -d -o "$GOOMBA_USER" -g "$GOOMBA_USER" "$SERVER_DIR/log"
   ok "settings and modules copied into $SERVER_DIR"
 }
@@ -1011,70 +1045,64 @@ cmd_docs() {
 # Turn the living world (ambient crowds, field parties) on or off server-wide. Edits this repo's
 # modules/goomba/lua/crowds_config.lua, re-applies it and restarts the game. In game, !crowd and
 # !crowd field toggle it for the current run only; this persists.
+# Living world (ambient crowds + field parties), from the base server. The on/off state lives in
+# goomba.conf (GOOMBA_CROWDS / GOOMBA_CROWDS_FIELD); apply_overlay stamps the base module's config.
 cmd_crowds() {
-  local conf="$REPO_DIR/modules/goomba/lua/crowds_config.lua"
-  [[ -f "$conf" ]] || die "crowds_config.lua not found (is the living-world module present?)"
-  local key="enabled" label="Ambient crowds"
-  if [[ "${1:-}" == "field" ]]; then key="field"; label="Field parties"; shift; fi
+  local var="GOOMBA_CROWDS" label="Ambient crowds"
+  if [[ "${1:-}" == "field" ]]; then var="GOOMBA_CROWDS_FIELD"; label="Field parties"; shift; fi
   local arg="${1:-}"
+  load_conf
   if [[ -z "$arg" ]]; then
-    local e f
-    e="$(sed -n 's/^[[:space:]]*enabled[[:space:]]*=[[:space:]]*\(true\|false\).*/\1/p' "$conf" | head -1)"
-    f="$(sed -n 's/^[[:space:]]*field[[:space:]]*=[[:space:]]*\(true\|false\).*/\1/p' "$conf" | head -1)"
-    printf 'Ambient crowds: %s\nField parties:  %s\n' "${e:-unknown}" "${f:-unknown}"
+    printf 'Ambient crowds: %s\nField parties:  %s\n' "${GOOMBA_CROWDS:-on}" "${GOOMBA_CROWDS_FIELD:-on}"
     echo 'Change: sudo goomba crowds on|off   (field parties: sudo goomba crowds field on|off)'
     return 0
   fi
   local val
   case "$arg" in
-    on|true|enable)   val=true ;;
-    off|false|disable) val=false ;;
+    on|true|enable)   val=on ;;
+    off|false|disable) val=off ;;
     *) die "use: sudo goomba crowds [field] on|off" ;;
   esac
   need_root crowds
+  conf_set "$var" "$val"
   load_conf
-  perl -0pi -e "s/(^\\s*${key}\\s*=\\s*)(?:true|false)/\${1}${val}/m" "$conf"
   apply_overlay
   local units; read -ra units <<<"$(units_for game)"
   systemctl reset-failed "${units[@]}" 2>/dev/null || true
   systemctl restart "${units[@]}"
-  ok "$label: $val (applied, game restarted). Commit crowds_config.lua to keep it across updates."
+  ok "$label: $val (applied, game restarted)."
 }
 
 # Bot players (autonomous characters, modules/goomba/cpp/bots.cpp + bots*.lua). Off by default: nothing
 # is written to the chars table until turned on. roster = how many bot characters exist; online = how many
 # are logged in at once.
+# Bot players (autonomous characters), from the base server. Off by default. The state lives in
+# goomba.conf (GOOMBA_BOTS / GOOMBA_BOTS_ROSTER / GOOMBA_BOTS_ONLINE); apply_overlay stamps the base
+# module's config. roster = how many bot characters exist; online = how many are logged in at once.
 cmd_bots() {
-  local conf="$REPO_DIR/modules/goomba/lua/bots_config.lua"
-  [[ -f "$conf" ]] || die "bots_config.lua not found (is the bot-players module present?)"
   local action="${1:-}"
+  load_conf
   if [[ -z "$action" ]]; then
-    local e r o
-    e="$(sed -n 's/.*enabled[[:space:]]*=[[:space:]]*\(true\|false\).*/\1/p' "$conf" | head -1)"
-    r="$(sed -n 's/.*roster[[:space:]]*=[[:space:]]*\([0-9]\{1,\}\).*/\1/p' "$conf" | head -1)"
-    o="$(sed -n 's/.*online[[:space:]]*=[[:space:]]*\([0-9]\{1,\}\).*/\1/p' "$conf" | head -1)"
-    printf 'Bot players: %s\nRoster:      %s characters\nOnline:      up to %s at a time\n' "${e:-unknown}" "${r:-?}" "${o:-?}"
+    printf 'Bot players: %s\nRoster:      %s characters\nOnline:      up to %s at a time\n' \
+      "${GOOMBA_BOTS:-off}" "${GOOMBA_BOTS_ROSTER:-100}" "${GOOMBA_BOTS_ONLINE:-50}"
     echo 'Change: sudo goomba bots on|off | roster <0-600> | online <0-550>'
     return 0
   fi
   need_root bots
-  load_conf
   local msg
   case "$action" in
-    on|true|enable)    perl -0pi -e 's/([{,]\s*enabled\s*=\s*)(?:true|false)/${1}true/'  "$conf"; msg="Bot players: on" ;;
-    off|false|disable) perl -0pi -e 's/([{,]\s*enabled\s*=\s*)(?:true|false)/${1}false/' "$conf"; msg="Bot players: off" ;;
-    roster) local n="${2:-}"; [[ "$n" =~ ^[0-9]+$ ]] || die "use: sudo goomba bots roster <0-600>"; (( n > 600 )) && n=600; perl -0pi -e "s/([{,]\\s*roster\\s*=\\s*)\\d+/\${1}${n}/" "$conf"; msg="Bot roster: $n characters" ;;
-    online) local n="${2:-}"; [[ "$n" =~ ^[0-9]+$ ]] || die "use: sudo goomba bots online <0-550>"; (( n > 550 )) && n=550; perl -0pi -e "s/([{,]\\s*online\\s*=\\s*)\\d+/\${1}${n}/" "$conf"; msg="Bots online: up to $n at a time" ;;
+    on|true|enable)    conf_set GOOMBA_BOTS on;  msg="Bot players: on" ;;
+    off|false|disable) conf_set GOOMBA_BOTS off; msg="Bot players: off" ;;
+    roster) local n="${2:-}"; [[ "$n" =~ ^[0-9]+$ ]] || die "use: sudo goomba bots roster <0-600>"; (( n > 600 )) && n=600; conf_set GOOMBA_BOTS_ROSTER "$n"; msg="Bot roster: $n characters" ;;
+    online) local n="${2:-}"; [[ "$n" =~ ^[0-9]+$ ]] || die "use: sudo goomba bots online <0-550>"; (( n > 550 )) && n=550; conf_set GOOMBA_BOTS_ONLINE "$n"; msg="Bots online: up to $n at a time" ;;
     *) die "use: sudo goomba bots on|off | roster <0-600> | online <0-550>" ;;
   esac
+  load_conf
   apply_overlay
   local units; read -ra units <<<"$(units_for game)"
   systemctl reset-failed "${units[@]}" 2>/dev/null || true
   systemctl restart "${units[@]}"
-  ok "$msg (applied, game restarted). Commit bots_config.lua to keep it across updates."
-  case "$action" in
-    on|true|enable) echo "Note: bot players need bots.cpp compiled in. If you haven't rebuilt since adding them, run: sudo goomba update" ;;
-  esac
+  ok "$msg (applied, game restarted)."
 }
 
 main() {

@@ -1,6 +1,6 @@
 # Updating Goomba XI
 
-Goomba XI runs a base server — [Phoenix](https://github.com/phoenixffxi/Phoenix) by default, a 75-era fork of LandSandBoat — at one pinned commit, `LSB_REF` in `/etc/goomba/goomba.conf`. Nothing changes until you move that pin, so the server never updates itself by surprise. For a preservation server, updating rarely is fine: do it for fixes you want, not on a schedule.
+Goomba XI runs a base server — [xi-forever-offline-server](https://github.com/Hurami89/xi-forever-offline-server) by default, a Phoenix fork (Phoenix is itself a 75-era fork of LandSandBoat) — at one pinned commit, `LSB_REF` in `/etc/goomba/goomba.conf`. Nothing changes until you move that pin, so the server never updates itself by surprise. For a preservation server, updating rarely is fine: do it for fixes you want, not on a schedule.
 
 ## Updating this repository's settings and modules
 
@@ -10,11 +10,11 @@ sudo goomba update
 
 `update` first pulls this repository, then rebuilds and restarts. If `LSB_REF` didn't change, the build is quick (ccache) and the database step is a no-op.
 
-## The base server: Phoenix or LandSandBoat
+## The base server: xi-forever-offline-server, Phoenix, or LandSandBoat
 
-Goomba XI builds on **Phoenix** (`https://github.com/phoenixffxi/Phoenix`) out of the box, set by `LSB_REPO` and `LSB_REF` in `/etc/goomba/goomba.conf`. Phoenix is a 75-era LandSandBoat fork that already ships era accuracy and the launcher's launch-token sign-in, so on Phoenix `goomba apply` skips the launch-token patch automatically and `GOOMBA_ERA_MODULES` is left empty (Phoenix's own `modules/init.txt` handles the era).
+Goomba XI builds on **xi-forever-offline-server** (`https://github.com/Hurami89/xi-forever-offline-server`) out of the box, set by `LSB_REPO` and `LSB_REF` in `/etc/goomba/goomba.conf`. It is a Phoenix fork (Phoenix is a 75-era LandSandBoat fork) that adds the **squad** and **bot-player** systems and a living world, and already ships era accuracy and the launcher's launch-token sign-in — so `goomba apply` skips the launch-token patch automatically and `GOOMBA_ERA_MODULES` is left empty (the base's own `modules/init.txt` handles the era). `goomba apply` also comments the base's branded/novelty modules out of `init.txt` (`GOOMBA_PRUNE_MODULES`) and stamps the squad/bot/crowd config from `GOOMBA_BOTS*` / `GOOMBA_CROWDS*`.
 
-To run plain upstream LandSandBoat instead, set in `/etc/goomba/goomba.conf` (and in `config/goomba.conf.example` so the next install matches):
+To run **stock Phoenix** instead (no squads or bots in the base), set `LSB_REPO="https://github.com/phoenixffxi/Phoenix"` and a Phoenix `LSB_REF`; `GOOMBA_PRUNE_MODULES` can then be emptied (Phoenix has none of that content). To run plain upstream LandSandBoat instead, set in `/etc/goomba/goomba.conf` (and in `config/goomba.conf.example` so the next install matches):
 
 ```bash
 LSB_REPO="https://github.com/LandSandBoat/server"
@@ -26,7 +26,7 @@ then `sudo goomba update`. On upstream LandSandBoat the launch-token patch is ap
 
 ## Moving to a newer base commit
 
-1. **Pick a commit.** On Phoenix, look at https://github.com/phoenixffxi/Phoenix/commits (or your base repo's commits) and choose a recent commit whose checks are green. Copy its full hash.
+1. **Pick a commit.** Look at your base repo's commits (xi-forever-offline-server by default) and choose a recent commit whose checks are green. Copy its full hash.
 2. **Snapshot the VM** in Proxmox (VM → Snapshots → Take Snapshot). It's the fastest way back.
 3. **Set the pin** in `/etc/goomba/goomba.conf`, and in `config/goomba.conf.example` in this repository so the next install uses it too:
 
@@ -53,18 +53,9 @@ then `sudo goomba update`. On upstream LandSandBoat the launch-token patch is ap
    sudo git commit -m "LandSandBoat <short hash>"
    ```
 
-6. **Regenerate the living-world and bot data** from the new checkout so it matches the new item/recipe tables:
+   The living world, squads and bot players come from the base server, so their data comes with the update — nothing to regenerate here. `goomba apply` re-stamps the squad/bot/crowd config and re-applies `GOOMBA_PRUNE_MODULES`.
 
-   ```bash
-   cd /opt/goomba-xi-server
-   bash tools/crowds/gen-crowds-data.sh /opt/goomba/server    # ambient crowds / field parties
-   bash tools/crowds/gen-bots-data.sh  /opt/goomba/server     # bot players' gear/craft/trade (if you use them)
-   sudo goomba apply && sudo goomba restart game
-   sudo git add -A modules/goomba/lua
-   sudo git commit -m "Regenerate living-world + bot data"
-   ```
-
-7. **Check:** `goomba status`, log in, zone a few times. Rebuild the website too (`sudo goomba web-update`) so its game tables (experience, item stats, ferries) come from the new data.
+6. **Check:** `goomba status`, log in, zone a few times. Rebuild the website too (`sudo goomba web-update`) so its game tables (experience, item stats, ferries) come from the new data.
 
 ### If the client version changed
 
@@ -72,7 +63,7 @@ LandSandBoat follows the retail client. When `CLIENT_VER` in `/opt/goomba/server
 
 ### If the launch-token patch doesn't apply
 
-On Phoenix this patch is skipped (the base already has launch-token sign-in), so this only comes up on upstream LandSandBoat. `update` stops with `0001-launch-token-login.patch doesn't apply` when LandSandBoat changed the login code. Nothing has been rebuilt at that point; the running servers keep working.
+On the Phoenix-based base this patch is skipped (the base already has launch-token sign-in), so this only comes up on upstream LandSandBoat. `update` stops with `0001-launch-token-login.patch doesn't apply` when LandSandBoat changed the login code. Nothing has been rebuilt at that point; the running servers keep working.
 
 - **Quick way back:** put `LSB_REF` back to the commit `goomba version` shows and run `sudo goomba update`.
 - **Refresh the patch:** the change is small (about 100 lines in `src/login/auth_session.cpp`, `auth_session.h` and `otp_helpers.h`, each marked `[Goomba] Launch token`). In a LandSandBoat checkout at the new commit, make the same edits, then:

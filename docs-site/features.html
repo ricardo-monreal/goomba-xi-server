@@ -34,10 +34,10 @@
   <main class="content">
     <article>
       <h1 class="page-title">Gameplay features</h1>
-<p>What Goomba XI changes from its base server — <a href="https://github.com/phoenixffxi/Phoenix" target="_blank" rel="noopener noreferrer">Phoenix</a>, a 75-era LandSandBoat fork — and where to change each thing. Everything here lives in this repository: edit the file, then <code>sudo goomba apply &amp;&amp; sudo goomba restart game</code>, and commit the change so it isn&#39;t lost on the next update. (The base server can be switched back to upstream LandSandBoat; see <a href="updating.html">updating.md</a>.)</p>
+<p>What Goomba XI changes from its base server — <a href="https://github.com/Hurami89/xi-forever-offline-server" target="_blank" rel="noopener noreferrer">xi-forever-offline-server</a>, a Phoenix fork (Phoenix is itself a 75-era LandSandBoat fork) that brings the squad and bot-player systems — and where to change each thing. Everything here lives in this repository: edit the file, then <code>sudo goomba apply &amp;&amp; sudo goomba restart game</code>, and commit the change so it isn&#39;t lost on the next update. (The base can be switched back to stock Phoenix or upstream LandSandBoat; see <a href="updating.html">updating.md</a>.)</p>
 <h2 id="era">Era</h2>
 <ul>
-<li>The original game, Rise of the Zilart, Chains of Promathia and Treasures of Aht Urhgan. Wings of the Goddess and later are off (<code>ENABLE_&lt;EXPANSION&gt;</code> in <code>settings/main.lua</code>). On Phoenix the era is already restricted by its own modules; on upstream LandSandBoat, <code>GOOMBA_ERA_MODULES</code> in <code>/etc/goomba/goomba.conf</code> turns it on.</li>
+<li>The original game, Rise of the Zilart, Chains of Promathia and Treasures of Aht Urhgan. Wings of the Goddess and later are off (<code>ENABLE_&lt;EXPANSION&gt;</code> in <code>settings/main.lua</code>). The Phoenix-based tree already restricts the era with its own modules; only on upstream LandSandBoat does <code>GOOMBA_ERA_MODULES</code> in <code>/etc/goomba/goomba.conf</code> turn it on.</li>
 <li>Level cap 50, raised to 75 through Maat&#39;s Limit Break quests (<code>INITIAL_LEVEL_CAP</code>, <code>MAX_LEVEL</code>).</li>
 <li>Later systems (Records of Eminence, Field and Grounds of Valor manuals, home-point teleports, Mog Garden, …) are off.</li>
 </ul>
@@ -99,25 +99,30 @@
 <li>The <strong>Trust Liaison</strong> in Lower Jeuno sells the other 102 trusts for conquest points, in tiers that open when any of your jobs reaches level 20, 30, 40, 50, 60, 70 and 75.</li>
 </ul>
 <h2 id="living-world">Living world</h2>
-<p>Towns and the field feel populated (<code>modules/goomba/lua/crowds.lua</code> and friends):</p>
+<p>Goomba XI&#39;s base server (xi-forever-offline-server) ships a living world, and Goomba leaves it on:</p>
 <ul>
-<li><strong>Ambient crowds:</strong> player-looking adventurers fill every era town and the 17 conquest outposts — resting at Home Points, browsing the Auction House, loitering at shops, walking between them and emoting. Purely visual.</li>
+<li><strong>Ambient crowds:</strong> player-looking adventurers fill every era town and the conquest outposts — resting at Home Points, browsing the Auction House, loitering at shops, walking between them and emoting. Purely visual.</li>
 <li><strong>Field parties:</strong> adventurer camps outside town that play like a real 75-era exp party — a puller pulls, a tank holds hate, a WHM cures, a RDM/BRD refreshes and debuffs, damage dealers build TP and close skillchains, the BLM magic-bursts, and they rest between pulls (and can wipe). They never take a monster near a player.</li>
-<li><strong>Chatter:</strong> the crowd shouts and makes small talk (canned lines). Local AI chat (Ollama) is off on this server.</li>
+<li><strong>Chatter:</strong> the crowd shouts and makes small talk (canned lines). Local AI chat is off.</li>
 </ul>
-<p>Defaults are in <code>modules/goomba/lua/crowds_config.lua</code> (crowd size, field parties on/off, disabled zones); in game, <code>!crowd</code> and <code>!crowd field</code> adjust them for the current run. The data in <code>crowds_data.lua</code> is generated from this server&#39;s own files by <code>tools/crowds/gen-crowds-data.sh</code> — re-run it after a <code>goomba update</code>. Ported from <a href="https://github.com/Hurami89/xi-forever-offline" target="_blank" rel="noopener noreferrer">xi-forever-offline</a> (GPL v3).</p>
-<h2 id="bot-players-optional-off-by-default">Bot players (optional, off by default)</h2>
-<p>A roster of <strong>autonomous characters</strong> — real character rows the map server plays itself, the way LandSandBoat&#39;s test framework plays test characters: no game window, loaded with the server&#39;s own code, driven by the same client packets a real client sends. Unlike the ambient crowds (which are visual only), bot players level up across jobs, buy gear, craft, hunt NMs, form linkshells, and can invite you or join your party. They exist only while a real player is online.</p>
-<p>This needs the C++ module <code>modules/goomba/cpp/bots.cpp</code>, which only builds on the <strong>Phoenix</strong> base (it uses Phoenix&#39;s per-opcode packet handlers). It ships <strong>off</strong>: no bot characters are created in the <code>chars</code> table until you turn it on.</p>
-<pre><code class="language-bash">sudo goomba update            # once, to compile bots.cpp into the map server
-sudo goomba bots on           # start the roster (creates characters a few at a time)
+<p>Turn these on or off:</p>
+<pre><code class="language-bash">sudo goomba crowds on|off          # ambient crowds (and town chatter)
+sudo goomba crowds field on|off    # field exp parties
+sudo goomba crowds                 # show current settings
+</code></pre>
+<p><code>goomba apply</code> writes the base module&#39;s own config from these; the setting is kept in <code>/etc/goomba/goomba.conf</code> (<code>GOOMBA_CROWDS</code>, <code>GOOMBA_CROWDS_FIELD</code>), so it survives updates.</p>
+<h2 id="squads">Squads</h2>
+<p><strong>Squad mates</strong> are persistent, customizable Trust-style party members from the base server: each keeps its own level and experience for every job like a real character, wears gear you give it, and takes orders through a rule-set editor (the in-game <code>!squad</code> command and the GambitsV2 addon). Unlike trusts, they aren&#39;t bound by the retail zone/battlefield limits. They&#39;re player-driven — nothing spawns until you build a squad — so there&#39;s nothing to switch on; see <code>!squad</code> in game.</p>
+<h2 id="bot-players-off-by-default">Bot players (off by default)</h2>
+<p>A roster of <strong>autonomous characters</strong> the map server plays itself — real character rows, no game window, driven by the same client packets a real client sends. Unlike the ambient crowds (which are visual only), bot players level up across jobs, buy gear, craft, hunt NMs, form linkshells, and can invite you or join your party. They exist only while a real player is online.</p>
+<p>They ship <strong>off</strong>: no bot characters are created in the <code>chars</code> table until you turn them on.</p>
+<pre><code class="language-bash">sudo goomba bots on           # start the roster (creates characters a few at a time)
 sudo goomba bots roster 200   # how many characters exist (0-600)
 sudo goomba bots online 80    # how many are logged in at once (0-550)
 sudo goomba bots              # show current settings
 sudo goomba bots off          # everyone logs out; no new characters
 </code></pre>
-<p>In game: <code>!bots</code>, <code>!bots list</code>, <code>!bots online &lt;n&gt;</code>, <code>!bots on</code> / <code>!bots off</code>. Commit <code>modules/goomba/lua/bots_config.lua</code> to keep your choice across updates.</p>
-<p>The gear/craft/trade data (<code>bots_gear_data.lua</code>, <code>bots_craft_data.lua</code>, <code>bots_trade_names.lua</code>) is generated from this server&#39;s item tables and the bundled HorizonXI market prices by <code>tools/crowds/gen-bots-data.sh</code> — re-run it after a <code>goomba update</code>. The bots run without it (those extras just stay off until it exists). Local AI chat (Ollama) is off; the bots use canned lines. Ported from <a href="https://github.com/Hurami89/xi-forever-offline" target="_blank" rel="noopener noreferrer">xi-forever-offline</a> (GPL v3), where it is a proof-of-concept — treat it as experimental, test on a snapshot first, and back it out with <code>sudo goomba bots off</code>.</p>
+<p>In game: <code>!bots</code>, <code>!bots list</code>, <code>!bots online &lt;n&gt;</code>, <code>!bots on</code> / <code>!bots off</code>. The setting lives in <code>/etc/goomba/goomba.conf</code> (<code>GOOMBA_BOTS</code>, <code>GOOMBA_BOTS_ROSTER</code>, <code>GOOMBA_BOTS_ONLINE</code>) and survives updates. The bots are experimental — test on a VM snapshot first, and back them out with <code>sudo goomba bots off</code>.</p>
 <h2 id="quests">Quests</h2>
 <ul>
 <li><strong>A Small <code>&lt;nation&gt;</code> Challenge</strong> (<code>modules/goomba/lua/nation_ring_quest.lua</code>), for example <em>A Small Bastok Challenge</em>: an envoy beside the gate guard in Southern San d&#39;Oria, Bastok Markets and Windurst Woods gives any citizen their nation&#39;s ring, whatever their race, for defeating 10 experience-giving monsters in each of the two areas outside the city.</li>

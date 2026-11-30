@@ -22,26 +22,13 @@ Markets and Windurst Woods gives any citizen their nation's ring, whatever their
 defeating 10 monsters that give experience in each of the two areas outside the city. LandSandBoat's own modules
 (`/opt/goomba/server/modules/custom`, `era`, `example`) are good references.
 
-`lua/crowds.lua` is the **living world**: player-looking NPCs (`zone:insertDynamicEntity`) that fill
-every era town and the 17 conquest outposts — resting at Home Points, browsing the Auction House,
-loitering at shops and emoting. `lua/crowds_field.lua` adds field parties: adventurer camps outside
-town that pull, tank, heal, refresh and close skillchains like a real 75-era exp party (they are
-mobs on your side, like Garrison soldiers, with a player look). `lua/crowds_chat.lua` +
-`lua/crowds_chat_data.lua` are their canned shout/say chatter. Settings are in `lua/crowds_config.lua`
-and the in-game `!crowd` / `!crowd field` commands. The spot and gear data in `lua/crowds_data.lua`
-is generated from this server's own tables, item data and navmeshes by `tools/crowds/gen-crowds-data.sh`
-(re-run after a `goomba update`). Ported from [xi-forever-offline](https://github.com/Hurami89/xi-forever-offline)
-(Hurami89, GPL v3).
-
-`cpp/bots.cpp` + `lua/bots*.lua` are the **bot players**: a roster of autonomous characters the map
-server plays itself (real `chars` rows, no game window) that level up, gear up, craft, hunt, form
-linkshells and party with you. The C++ side only builds on the **Phoenix** base (it uses Phoenix's
-per-opcode packet handlers). It ships **off** (`lua/bots_config.lua`): no characters are created until
-you run `sudo goomba bots on` (after one `sudo goomba update` to compile `bots.cpp`). Manage it with
-`sudo goomba bots on|off|roster <n>|online <n>` or in game with `!bots`. The gear/craft/trade data
-(`lua/bots_gear_data.lua`, `lua/bots_craft_data.lua`, `lua/bots_trade_names.lua`) comes from
-`tools/crowds/gen-bots-data.sh` (re-run after a `goomba update`); the bots run without it. Also ported
-from xi-forever-offline (GPL v3), where it is a proof-of-concept — treat it as experimental.
+The **living world** (ambient town/field crowds), the **squad mates** (`!squad`) and the **bot players**
+(`!bots`) come from the base server (xi-forever-offline-server), not from this overlay. Goomba controls
+them from `/etc/goomba/goomba.conf` rather than by editing the base: `sudo goomba crowds on|off`
+(and `crowds field on|off`) and `sudo goomba bots on|off|roster <n>|online <n>` (bots ship off). On
+`goomba apply`, `bin/goomba` stamps the base modules' own `bots_config.lua` / `crowds_config.lua` from
+those settings and comments the base's branded/novelty modules out of `init.txt` (`GOOMBA_PRUNE_MODULES`
+in the conf). Squad mates are player-driven, so there is nothing to switch on. See `docs/features.md`.
 
 `sql/accounts_login_tokens.sql` is the table behind the launcher's sign-in (see `patches/` at the
 top of this repository); leave it in place.

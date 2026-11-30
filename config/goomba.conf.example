@@ -33,23 +33,50 @@ GOOMBA_USER="goomba"
 # Base server source and the commit Goomba XI is tested against. `goomba update`
 # moves to this commit; change it to upgrade (docs/updating.md).
 #
-# Goomba XI is based on Phoenix (https://github.com/phoenixffxi/Phoenix), a 75-era
-# fork of LandSandBoat. Phoenix ships era accuracy and the launch-token sign-in the
-# launcher uses, so the launch-token patch is skipped automatically and the era
-# modules below are left empty (Phoenix's own modules/init.txt handles the era).
+# Goomba XI is based on xi-forever-offline-server
+# (https://github.com/Hurami89/xi-forever-offline-server), a Phoenix fork (Phoenix is a
+# 75-era fork of LandSandBoat). It ships era accuracy, the launch-token sign-in the launcher
+# uses, and the squad + bot-player systems, so the launch-token patch is skipped automatically
+# and the era modules below are left empty (the base's own modules/init.txt handles the era).
+# GOOMBA_PRUNE_MODULES (below) trims the fork's branded / novelty content.
+#
+# To run stock Phoenix instead (no squads/bots in the base), set:
+#   LSB_REPO="https://github.com/phoenixffxi/Phoenix"
+#   LSB_REF="72d0ff1ee0fc6a468ae79b12aec0511fdf12e845"
 # To run plain upstream LandSandBoat instead, set:
 #   LSB_REPO="https://github.com/LandSandBoat/server"
 #   LSB_REF="<a LandSandBoat commit>"
 #   GOOMBA_ERA_MODULES="era/sql/wotg era/sql/abyssea era/sql/soa era/sql/rov era/data era/data/abyssea/advanced_job_quest era/lua goomba_era/data/abyssea_cop_level_caps goomba_era/data/abyssea_mazurka"
-# (that was the LandSandBoat era list; on Phoenix it is redundant.)
-LSB_REPO="https://github.com/phoenixffxi/Phoenix"
-LSB_REF="72d0ff1ee0fc6a468ae79b12aec0511fdf12e845"
+# (that was the LandSandBoat era list; on a Phoenix-based tree it is redundant.)
+LSB_REPO="https://github.com/Hurami89/xi-forever-offline-server"
+LSB_REF="30bcd4a34859402c57caeb9126edeb10130f64d4"
 
 # Extra era-accuracy modules to load on top of the base server's own init.txt.
 # Empty on Phoenix (it already restricts to the era); only needed on upstream
 # LandSandBoat (see the note above). After changing it run:
 #   sudo goomba apply && sudo goomba db-update && sudo goomba restart game
 GOOMBA_ERA_MODULES=""
+
+# Living world and bot players (shipped by the xi-forever-offline-server base).
+# Change these with the commands rather than by hand:
+#   sudo goomba crowds on|off          ambient town/field crowds
+#   sudo goomba crowds field on|off     field exp parties
+#   sudo goomba bots on|off             the autonomous bot-player roster (OFF by default)
+#   sudo goomba bots roster <0-600>     how many bot characters exist
+#   sudo goomba bots online <0-550>     how many are logged in at once
+# `goomba apply` stamps these into the base module's own config files. Bots create real
+# character rows only while enabled; they stay off until you turn them on.
+GOOMBA_BOTS="off"
+GOOMBA_BOTS_ROSTER="100"
+GOOMBA_BOTS_ONLINE="50"
+GOOMBA_CROWDS="on"
+GOOMBA_CROWDS_FIELD="on"
+
+# Base-server modules switched off on this server, commented out of init.txt by `goomba apply`
+# (space-separated init.txt entries). The default drops the base's XI: Forever Offline branded
+# freebies and FOXI Polo so Goomba XI stays its own thing; squads, bots and the living world stay on.
+# Add more entries (e.g. custom/lua/tetramaster.lua, custom/cpp/hardcore.cpp) to trim further.
+GOOMBA_PRUNE_MODULES="custom/sql/forever_beta_shirt.sql custom/lua/forever_beta_shirt.lua custom/sql/forever_patch.sql custom/lua/forever_patch.lua custom/sql/forever_jeans.sql custom/lua/forever_jeans.lua custom/sql/forever_gloves.sql custom/lua/forever_gloves.lua custom/sql/forever_whistle.sql custom/lua/forever_whistle.lua custom/lua/forever_ring.lua custom/sql/foreverpole.sql custom/lua/foreverpole.lua custom/lua/tutorial_forever.lua custom/sql/foxi_polo.sql"
 
 # Optional Git mirror (tools/git-mirror.sh on the file server), e.g. "http://10.2.5.65/git".
 # When set, every https://github.com/... clone and fetch on this machine

@@ -2,22 +2,22 @@
 
 Everything needed to run the **Goomba XI** FINAL FANTASY XI preservation server and its website on one Ubuntu 26.04 machine, plus the scripts for the separate file server.
 
-Goomba XI is built on [Phoenix](https://github.com/phoenixffxi/Phoenix), a 75-era fork of [LandSandBoat](https://github.com/LandSandBoat/server): a Level 75 era server (the original game, Rise of the Zilart, Chains of Promathia and Treasures of Aht Urhgan) with era accuracy and the launcher's launch-token sign-in already built in. This repository holds only what Goomba XI adds on top, plus the scripts that install and run it:
+Goomba XI is built on [xi-forever-offline-server](https://github.com/Hurami89/xi-forever-offline-server), a fork of [Phoenix](https://github.com/phoenixffxi/Phoenix) (itself a 75-era fork of [LandSandBoat](https://github.com/LandSandBoat/server)): a Level 75 era server (the original game, Rise of the Zilart, Chains of Promathia and Treasures of Aht Urhgan) with era accuracy, the launcher's launch-token sign-in, and squad + bot-player systems already built in. This repository holds only what Goomba XI adds on top (and the base content it switches off), plus the scripts that install and run it:
 
 | Path | What it is |
 | --- | --- |
 | `install.sh` | One-line installer for the game server (Ubuntu 26.04) or the file server (Debian 13). |
 | `bin/goomba` | Install, update, build, start/stop, backups and restore, GM levels. |
 | `settings/*.lua` | Goomba XI's setting overrides (era, level cap, rates, trusts, chat audit for the website). Anything not listed keeps the base server's default. |
-| `modules/goomba/` | Goomba XI's Lua modules (solo-friendly trusts, Trust Liaison NPC, welcome message, living world) and the launch-token table. |
+| `modules/goomba/` | Goomba XI's Lua modules (solo-friendly trusts, Trust Liaison NPC, welcome message, nation-ring quest) and the launch-token table. The living world, squads and bot players come from the base server. |
 | `modules/goomba_era/` | Era fixes still shipped as broken SQL, applied as zone patches. |
-| `patches/` | The one source change: launch-token sign-in for the launcher. Skipped automatically on Phoenix, which already ships it. |
+| `patches/` | The one source change: launch-token sign-in for the launcher. Skipped automatically on the Phoenix-based base, which already ships it. |
 | `systemd/`, `nginx/` | One service per game server grouped by `goomba-game.target`, the website, nightly backups; the website's reverse proxy. |
 | `config/goomba.conf.example` | Addresses, pinned base-server commit, era modules, backups. |
 | `tools/` | File server setup, Git mirror, era patch generator. |
 | `docs/` | Install, gameplay features, operations, updating, file server, client and launcher, moving to a VPS, running without GitHub. Also published as an offline HTML site in `docs-site/`. |
 
-The base server source is not copied into this repository. `goomba install` clones it (Phoenix by default) into `/opt/goomba/server` at the commit pinned in `LSB_REF`, so moving to a newer base — or switching back to upstream LandSandBoat — is a one-line change followed by `goomba update`.
+The base server source is not copied into this repository. `goomba install` clones it (xi-forever-offline-server by default) into `/opt/goomba/server` at the commit pinned in `LSB_REF`, so moving to a newer base — or switching to stock Phoenix or upstream LandSandBoat — is a one-line change followed by `goomba update`.
 
 ## What runs where
 
@@ -106,7 +106,7 @@ sudo goomba update        # base server at LSB_REF: backup, rebuild, database up
 sudo goomba web-update    # the website
 ```
 
-Moving to a newer base-server commit, switching between Phoenix and upstream LandSandBoat, and what to do if the launch-token patch no longer applies: **[docs/updating.md](docs/updating.md)**.
+Moving to a newer base-server commit, switching between xi-forever-offline-server, stock Phoenix and upstream LandSandBoat, and what to do if the launch-token patch no longer applies: **[docs/updating.md](docs/updating.md)**.
 
 ## Ports
 
@@ -128,7 +128,7 @@ Moving to a newer base-server commit, switching between Phoenix and upstream Lan
 
 Goomba XI matches the Era-DATs the launcher ships: the original game through Treasures of Aht Urhgan, Level 75 cap unlocked through Maat's quests, and later systems (Records of Eminence, Field/Grounds manuals, home point teleports, Mog Garden, …) turned off. See `settings/main.lua` and `GOOMBA_ERA_MODULES`.
 
-It is meant to be playable solo or in a small group: trusts are on, up to five at once under retail's zone and battlefield rules (`modules/goomba/lua/solo_trusts.lua`), the Trust Liaison in Lower Jeuno sells 102 more for conquest points (Geomancer, Rune Fencer, Dancer and Scholar trusts are blocked), EXP, skill-up, crafting and fishing skill-up rates are raised and fishing is on (`settings/main.lua`, `settings/map.lua`). A living world fills the towns and field with adventurers, and an optional roster of autonomous **bot players** (off by default: `sudo goomba bots on`) can level, craft, hunt and party alongside you ([docs/features.md](docs/features.md)). An optional Auction House bot keeps the AH stocked and buys what players list: `sudo goomba ahbot on` ([docs/auction-house.md](docs/auction-house.md)).
+It is meant to be playable solo or in a small group: trusts are on, up to five at once under retail's zone and battlefield rules (`modules/goomba/lua/solo_trusts.lua`), the Trust Liaison in Lower Jeuno sells 102 more for conquest points (Geomancer, Rune Fencer, Dancer and Scholar trusts are blocked), EXP, skill-up, crafting and fishing skill-up rates are raised and fishing is on (`settings/main.lua`, `settings/map.lua`). From the base server come **squad mates** (`!squad`: persistent, customizable party members), a **living world** of adventurers filling the towns and field (`sudo goomba crowds on|off`), and an optional roster of autonomous **bot players** (off by default: `sudo goomba bots on`) that level, craft, hunt and party alongside you ([docs/features.md](docs/features.md)). An optional Auction House bot keeps the AH stocked and buys what players list: `sudo goomba ahbot on` ([docs/auction-house.md](docs/auction-house.md)).
 
 ## Without GitHub
 
@@ -136,6 +136,6 @@ Goomba XI can be installed, updated and built entirely from your own machines: a
 
 ## Credits and license
 
-Built on [Phoenix](https://github.com/phoenixffxi/Phoenix), a 75-era fork of [LandSandBoat](https://github.com/LandSandBoat/server); the launch-token sign-in, Era-DATs and xiloader also come from the Phoenix project. Based on the Bahamut XI server scripts. The living-world modules (`modules/goomba/lua/crowds*`), the optional bot players (`modules/goomba/cpp/bots.cpp` + `lua/bots*`) and their data generators (`tools/crowds/`) are ported from [xi-forever-offline](https://github.com/Hurami89/xi-forever-offline) by Hurami89 (GPL v3).
+Built on [xi-forever-offline-server](https://github.com/Hurami89/xi-forever-offline-server) by Hurami89 (GPL v3) — a fork of [Phoenix](https://github.com/phoenixffxi/Phoenix), itself a 75-era fork of [LandSandBoat](https://github.com/LandSandBoat/server) — which provides the squad mates, bot players and living world, plus the launch-token sign-in, Era-DATs and xiloader. Based on the Bahamut XI server scripts. Goomba XI leaves the base's branded/novelty content switched off (`GOOMBA_PRUNE_MODULES`) and adds only what is in `modules/goomba/` and `settings/`.
 
-The scripts and settings in this repository are released under the GNU GPL v3, the same license as LandSandBoat and Phoenix. FINAL FANTASY XI is a registered trademark of Square Enix Holdings Co., Ltd.; Goomba XI is not affiliated with or endorsed by Square Enix.
+The scripts and settings in this repository are released under the GNU GPL v3, the same license as the base server. FINAL FANTASY XI is a registered trademark of Square Enix Holdings Co., Ltd.; Goomba XI is not affiliated with or endorsed by Square Enix.

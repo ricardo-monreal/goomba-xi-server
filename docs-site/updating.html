@@ -34,14 +34,14 @@
   <main class="content">
     <article>
       <h1 class="page-title">Updating Goomba XI</h1>
-<p>Goomba XI runs a base server — <a href="https://github.com/phoenixffxi/Phoenix" target="_blank" rel="noopener noreferrer">Phoenix</a> by default, a 75-era fork of LandSandBoat — at one pinned commit, <code>LSB_REF</code> in <code>/etc/goomba/goomba.conf</code>. Nothing changes until you move that pin, so the server never updates itself by surprise. For a preservation server, updating rarely is fine: do it for fixes you want, not on a schedule.</p>
+<p>Goomba XI runs a base server — <a href="https://github.com/Hurami89/xi-forever-offline-server" target="_blank" rel="noopener noreferrer">xi-forever-offline-server</a> by default, a Phoenix fork (Phoenix is itself a 75-era fork of LandSandBoat) — at one pinned commit, <code>LSB_REF</code> in <code>/etc/goomba/goomba.conf</code>. Nothing changes until you move that pin, so the server never updates itself by surprise. For a preservation server, updating rarely is fine: do it for fixes you want, not on a schedule.</p>
 <h2 id="updating-this-repositorys-settings-and-modules">Updating this repository&#39;s settings and modules</h2>
 <pre><code class="language-bash">sudo goomba update
 </code></pre>
 <p><code>update</code> first pulls this repository, then rebuilds and restarts. If <code>LSB_REF</code> didn&#39;t change, the build is quick (ccache) and the database step is a no-op.</p>
-<h2 id="the-base-server-phoenix-or-landsandboat">The base server: Phoenix or LandSandBoat</h2>
-<p>Goomba XI builds on <strong>Phoenix</strong> (<code>https://github.com/phoenixffxi/Phoenix</code>) out of the box, set by <code>LSB_REPO</code> and <code>LSB_REF</code> in <code>/etc/goomba/goomba.conf</code>. Phoenix is a 75-era LandSandBoat fork that already ships era accuracy and the launcher&#39;s launch-token sign-in, so on Phoenix <code>goomba apply</code> skips the launch-token patch automatically and <code>GOOMBA_ERA_MODULES</code> is left empty (Phoenix&#39;s own <code>modules/init.txt</code> handles the era).</p>
-<p>To run plain upstream LandSandBoat instead, set in <code>/etc/goomba/goomba.conf</code> (and in <code>config/goomba.conf.example</code> so the next install matches):</p>
+<h2 id="the-base-server-xi-forever-offline-server-phoenix-or-landsandboat">The base server: xi-forever-offline-server, Phoenix, or LandSandBoat</h2>
+<p>Goomba XI builds on <strong>xi-forever-offline-server</strong> (<code>https://github.com/Hurami89/xi-forever-offline-server</code>) out of the box, set by <code>LSB_REPO</code> and <code>LSB_REF</code> in <code>/etc/goomba/goomba.conf</code>. It is a Phoenix fork (Phoenix is a 75-era LandSandBoat fork) that adds the <strong>squad</strong> and <strong>bot-player</strong> systems and a living world, and already ships era accuracy and the launcher&#39;s launch-token sign-in — so <code>goomba apply</code> skips the launch-token patch automatically and <code>GOOMBA_ERA_MODULES</code> is left empty (the base&#39;s own <code>modules/init.txt</code> handles the era). <code>goomba apply</code> also comments the base&#39;s branded/novelty modules out of <code>init.txt</code> (<code>GOOMBA_PRUNE_MODULES</code>) and stamps the squad/bot/crowd config from <code>GOOMBA_BOTS*</code> / <code>GOOMBA_CROWDS*</code>.</p>
+<p>To run <strong>stock Phoenix</strong> instead (no squads or bots in the base), set <code>LSB_REPO=&quot;https://github.com/phoenixffxi/Phoenix&quot;</code> and a Phoenix <code>LSB_REF</code>; <code>GOOMBA_PRUNE_MODULES</code> can then be emptied (Phoenix has none of that content). To run plain upstream LandSandBoat instead, set in <code>/etc/goomba/goomba.conf</code> (and in <code>config/goomba.conf.example</code> so the next install matches):</p>
 <pre><code class="language-bash">LSB_REPO=&quot;https://github.com/LandSandBoat/server&quot;
 LSB_REF=&quot;&lt;a LandSandBoat commit&gt;&quot;
 GOOMBA_ERA_MODULES=&quot;era/sql/wotg era/sql/abyssea era/sql/soa era/sql/rov era/data era/data/abyssea/advanced_job_quest era/lua goomba_era/data/abyssea_cop_level_caps goomba_era/data/abyssea_mazurka&quot;
@@ -49,7 +49,7 @@ GOOMBA_ERA_MODULES=&quot;era/sql/wotg era/sql/abyssea era/sql/soa era/sql/rov er
 <p>then <code>sudo goomba update</code>. On upstream LandSandBoat the launch-token patch is applied from <code>patches/</code> (it detects the base doesn&#39;t already have it), and the era modules above turn the era accuracy on. Switching base servers reclones <code>/opt/goomba/server</code>, so <strong>snapshot the VM first</strong> (below) and expect a full rebuild.</p>
 <h2 id="moving-to-a-newer-base-commit">Moving to a newer base commit</h2>
 <ol>
-<li><p><strong>Pick a commit.</strong> On Phoenix, look at <a href="https://github.com/phoenixffxi/Phoenix/commits" target="_blank" rel="noopener noreferrer">https://github.com/phoenixffxi/Phoenix/commits</a> (or your base repo&#39;s commits) and choose a recent commit whose checks are green. Copy its full hash.</p>
+<li><p><strong>Pick a commit.</strong> Look at your base repo&#39;s commits (xi-forever-offline-server by default) and choose a recent commit whose checks are green. Copy its full hash.</p>
 </li>
 <li><p><strong>Snapshot the VM</strong> in Proxmox (VM → Snapshots → Take Snapshot). It&#39;s the fastest way back.</p>
 </li>
@@ -70,15 +70,7 @@ sudo goomba apply &amp;&amp; sudo goomba restart game
 sudo git add -A modules/goomba_era config/goomba.conf.example
 sudo git commit -m &quot;LandSandBoat &lt;short hash&gt;&quot;
 </code></pre>
-</li>
-<li><p><strong>Regenerate the living-world and bot data</strong> from the new checkout so it matches the new item/recipe tables:</p>
-<pre><code class="language-bash">cd /opt/goomba-xi-server
-bash tools/crowds/gen-crowds-data.sh /opt/goomba/server    # ambient crowds / field parties
-bash tools/crowds/gen-bots-data.sh  /opt/goomba/server     # bot players&#39; gear/craft/trade (if you use them)
-sudo goomba apply &amp;&amp; sudo goomba restart game
-sudo git add -A modules/goomba/lua
-sudo git commit -m &quot;Regenerate living-world + bot data&quot;
-</code></pre>
+<p>The living world, squads and bot players come from the base server, so their data comes with the update — nothing to regenerate here. <code>goomba apply</code> re-stamps the squad/bot/crowd config and re-applies <code>GOOMBA_PRUNE_MODULES</code>.</p>
 </li>
 <li><p><strong>Check:</strong> <code>goomba status</code>, log in, zone a few times. Rebuild the website too (<code>sudo goomba web-update</code>) so its game tables (experience, item stats, ferries) come from the new data.</p>
 </li>
@@ -86,7 +78,7 @@ sudo git commit -m &quot;Regenerate living-world + bot data&quot;
 <h3 id="if-the-client-version-changed">If the client version changed</h3>
 <p>LandSandBoat follows the retail client. When <code>CLIENT_VER</code> in <code>/opt/goomba/server/settings/default/login.lua</code> changes, players&#39; clients must match: patch your Windows client build with PlayOnline, rebuild the client and publish a new manifest (launcher README, step 2) <strong>before</strong> updating the server. Until then you can keep the old value by adding <code>CLIENT_VER = &#39;&lt;old value&gt;&#39;</code> to <code>settings/login.lua</code>.</p>
 <h3 id="if-the-launch-token-patch-doesnt-apply">If the launch-token patch doesn&#39;t apply</h3>
-<p>On Phoenix this patch is skipped (the base already has launch-token sign-in), so this only comes up on upstream LandSandBoat. <code>update</code> stops with <code>0001-launch-token-login.patch doesn&#39;t apply</code> when LandSandBoat changed the login code. Nothing has been rebuilt at that point; the running servers keep working.</p>
+<p>On the Phoenix-based base this patch is skipped (the base already has launch-token sign-in), so this only comes up on upstream LandSandBoat. <code>update</code> stops with <code>0001-launch-token-login.patch doesn&#39;t apply</code> when LandSandBoat changed the login code. Nothing has been rebuilt at that point; the running servers keep working.</p>
 <ul>
 <li><p><strong>Quick way back:</strong> put <code>LSB_REF</code> back to the commit <code>goomba version</code> shows and run <code>sudo goomba update</code>.</p>
 </li>
