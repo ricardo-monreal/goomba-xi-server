@@ -2,22 +2,22 @@
 
 Everything needed to run the **Goomba XI** FINAL FANTASY XI preservation server and its website on one Ubuntu 26.04 machine, plus the scripts for the separate file server.
 
-Goomba XI runs upstream [LandSandBoat](https://github.com/LandSandBoat/server): a Level 75 era server (the original game, Rise of the Zilart, Chains of Promathia and Treasures of Aht Urhgan) with LandSandBoat's era-accuracy modules turned on. This repository holds only what Goomba XI adds on top, plus the scripts that install and run it:
+Goomba XI is built on [Phoenix](https://github.com/phoenixffxi/Phoenix), a 75-era fork of [LandSandBoat](https://github.com/LandSandBoat/server): a Level 75 era server (the original game, Rise of the Zilart, Chains of Promathia and Treasures of Aht Urhgan) with era accuracy and the launcher's launch-token sign-in already built in. This repository holds only what Goomba XI adds on top, plus the scripts that install and run it:
 
 | Path | What it is |
 | --- | --- |
 | `install.sh` | One-line installer for the game server (Ubuntu 26.04) or the file server (Debian 13). |
 | `bin/goomba` | Install, update, build, start/stop, backups and restore, GM levels. |
-| `settings/*.lua` | Goomba XI's setting overrides (era, level cap, rates, trusts, chat audit for the website). Anything not listed keeps LandSandBoat's default. |
-| `modules/goomba/` | Goomba XI's Lua modules (solo-friendly trusts, Trust Liaison NPC, welcome message) and the launch-token table. |
-| `modules/goomba_era/` | Era fixes LandSandBoat still has as broken SQL, applied as zone patches. |
-| `patches/` | The one source change: launch-token sign-in for the launcher (from the Phoenix fork). |
+| `settings/*.lua` | Goomba XI's setting overrides (era, level cap, rates, trusts, chat audit for the website). Anything not listed keeps the base server's default. |
+| `modules/goomba/` | Goomba XI's Lua modules (solo-friendly trusts, Trust Liaison NPC, welcome message, living world) and the launch-token table. |
+| `modules/goomba_era/` | Era fixes still shipped as broken SQL, applied as zone patches. |
+| `patches/` | The one source change: launch-token sign-in for the launcher. Skipped automatically on Phoenix, which already ships it. |
 | `systemd/`, `nginx/` | One service per game server grouped by `goomba-game.target`, the website, nightly backups; the website's reverse proxy. |
-| `config/goomba.conf.example` | Addresses, pinned LandSandBoat commit, era modules, backups. |
+| `config/goomba.conf.example` | Addresses, pinned base-server commit, era modules, backups. |
 | `tools/` | File server setup, Git mirror, era patch generator. |
 | `docs/` | Install, gameplay features, operations, updating, file server, client and launcher, moving to a VPS, running without GitHub. Also published as an offline HTML site in `docs-site/`. |
 
-The LandSandBoat source is not copied into this repository. `goomba install` clones it into `/opt/goomba/server` at the commit pinned in `LSB_REF`, so moving to a newer LandSandBoat is a one-line change followed by `goomba update`.
+The base server source is not copied into this repository. `goomba install` clones it (Phoenix by default) into `/opt/goomba/server` at the commit pinned in `LSB_REF`, so moving to a newer base — or switching back to upstream LandSandBoat — is a one-line change followed by `goomba update`.
 
 ## What runs where
 
@@ -48,7 +48,7 @@ curl -fsSLO https://raw.githubusercontent.com/ricardo-monreal/goomba-xi-server/m
 sudo bash install.sh
 ```
 
-It asks three questions (the server's LAN address, the file server's URL, an optional domain), then installs packages, MariaDB, builds LandSandBoat (20–40 minutes the first time), creates the databases, services, firewall, nginx and the website. Safe to run again: each step skips what is already done.
+It asks three questions (the server's LAN address, the file server's URL, an optional domain), then installs packages, MariaDB, builds the base server (20–40 minutes the first time), creates the databases, services, firewall, nginx and the website. Safe to run again: each step skips what is already done.
 
 On a fresh Debian 13 LXC, for the file server:
 
@@ -102,11 +102,11 @@ Any key from LandSandBoat's `settings/default/*.lua` can be added to the matchin
 ### Updating
 
 ```bash
-sudo goomba update        # LandSandBoat at LSB_REF: backup, rebuild, database update, restart
+sudo goomba update        # base server at LSB_REF: backup, rebuild, database update, restart
 sudo goomba web-update    # the website
 ```
 
-Moving to a newer LandSandBoat commit, and what to do if the launch-token patch no longer applies: **[docs/updating.md](docs/updating.md)**.
+Moving to a newer base-server commit, switching between Phoenix and upstream LandSandBoat, and what to do if the launch-token patch no longer applies: **[docs/updating.md](docs/updating.md)**.
 
 ## Ports
 
@@ -136,6 +136,6 @@ Goomba XI can be installed, updated and built entirely from your own machines: a
 
 ## Credits and license
 
-Built on [LandSandBoat](https://github.com/LandSandBoat/server). The launch-token sign-in, Era-DATs and xiloader come from the [Phoenix](https://github.com/phoenixffxi) project. Based on the Bahamut XI server scripts. The living-world modules (`modules/goomba/lua/crowds*`) and their data generator (`tools/crowds/`) are ported from [xi-forever-offline](https://github.com/Hurami89/xi-forever-offline) by Hurami89 (GPL v3).
+Built on [Phoenix](https://github.com/phoenixffxi/Phoenix), a 75-era fork of [LandSandBoat](https://github.com/LandSandBoat/server); the launch-token sign-in, Era-DATs and xiloader also come from the Phoenix project. Based on the Bahamut XI server scripts. The living-world modules (`modules/goomba/lua/crowds*`) and their data generator (`tools/crowds/`) are ported from [xi-forever-offline](https://github.com/Hurami89/xi-forever-offline) by Hurami89 (GPL v3).
 
-The scripts and settings in this repository are released under the GNU GPL v3, the same license as LandSandBoat. FINAL FANTASY XI is a registered trademark of Square Enix Holdings Co., Ltd.; Goomba XI is not affiliated with or endorsed by Square Enix.
+The scripts and settings in this repository are released under the GNU GPL v3, the same license as LandSandBoat and Phoenix. FINAL FANTASY XI is a registered trademark of Square Enix Holdings Co., Ltd.; Goomba XI is not affiliated with or endorsed by Square Enix.

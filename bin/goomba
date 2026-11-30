@@ -392,6 +392,11 @@ apply_patches() {
   shopt -u nullglob
   for p in "${patches[@]}"; do
     name="$(basename "$p")"
+    # A base server that already ships launch-token sign-in (Phoenix) has this change already; skip.
+    if [[ "$name" == *launch-token* ]] && grep -q 'login_token' "$SERVER_DIR/src/login/auth_session.cpp" 2>/dev/null; then
+      ok "$name already in the base server; skipped"
+      continue
+    fi
     # Fed on stdin: the service user may not be able to read this repository's folder.
     if lsb_git apply --check < "$p" 2>/dev/null; then
       lsb_git apply < "$p"

@@ -1,6 +1,6 @@
 # Updating Goomba XI
 
-Goomba XI runs LandSandBoat at one pinned commit, `LSB_REF` in `/etc/goomba/goomba.conf`. Nothing changes until you move that pin, so the server never updates itself by surprise. For a preservation server, updating rarely is fine: do it for fixes you want, not on a schedule.
+Goomba XI runs a base server — [Phoenix](https://github.com/phoenixffxi/Phoenix) by default, a 75-era fork of LandSandBoat — at one pinned commit, `LSB_REF` in `/etc/goomba/goomba.conf`. Nothing changes until you move that pin, so the server never updates itself by surprise. For a preservation server, updating rarely is fine: do it for fixes you want, not on a schedule.
 
 ## Updating this repository's settings and modules
 
@@ -10,9 +10,23 @@ sudo goomba update
 
 `update` first pulls this repository, then rebuilds and restarts. If `LSB_REF` didn't change, the build is quick (ccache) and the database step is a no-op.
 
-## Moving to a newer LandSandBoat
+## The base server: Phoenix or LandSandBoat
 
-1. **Pick a commit.** Look at https://github.com/LandSandBoat/server/commits/base and choose a recent commit whose checks are green. Copy its full hash.
+Goomba XI builds on **Phoenix** (`https://github.com/phoenixffxi/Phoenix`) out of the box, set by `LSB_REPO` and `LSB_REF` in `/etc/goomba/goomba.conf`. Phoenix is a 75-era LandSandBoat fork that already ships era accuracy and the launcher's launch-token sign-in, so on Phoenix `goomba apply` skips the launch-token patch automatically and `GOOMBA_ERA_MODULES` is left empty (Phoenix's own `modules/init.txt` handles the era).
+
+To run plain upstream LandSandBoat instead, set in `/etc/goomba/goomba.conf` (and in `config/goomba.conf.example` so the next install matches):
+
+```bash
+LSB_REPO="https://github.com/LandSandBoat/server"
+LSB_REF="<a LandSandBoat commit>"
+GOOMBA_ERA_MODULES="era/sql/wotg era/sql/abyssea era/sql/soa era/sql/rov era/data era/data/abyssea/advanced_job_quest era/lua goomba_era/data/abyssea_cop_level_caps goomba_era/data/abyssea_mazurka"
+```
+
+then `sudo goomba update`. On upstream LandSandBoat the launch-token patch is applied from `patches/` (it detects the base doesn't already have it), and the era modules above turn the era accuracy on. Switching base servers reclones `/opt/goomba/server`, so **snapshot the VM first** (below) and expect a full rebuild.
+
+## Moving to a newer base commit
+
+1. **Pick a commit.** On Phoenix, look at https://github.com/phoenixffxi/Phoenix/commits (or your base repo's commits) and choose a recent commit whose checks are green. Copy its full hash.
 2. **Snapshot the VM** in Proxmox (VM → Snapshots → Take Snapshot). It's the fastest way back.
 3. **Set the pin** in `/etc/goomba/goomba.conf`, and in `config/goomba.conf.example` in this repository so the next install uses it too:
 
@@ -47,7 +61,7 @@ LandSandBoat follows the retail client. When `CLIENT_VER` in `/opt/goomba/server
 
 ### If the launch-token patch doesn't apply
 
-`update` stops with `0001-launch-token-login.patch doesn't apply` when LandSandBoat changed the login code. Nothing has been rebuilt at that point; the running servers keep working.
+On Phoenix this patch is skipped (the base already has launch-token sign-in), so this only comes up on upstream LandSandBoat. `update` stops with `0001-launch-token-login.patch doesn't apply` when LandSandBoat changed the login code. Nothing has been rebuilt at that point; the running servers keep working.
 
 - **Quick way back:** put `LSB_REF` back to the commit `goomba version` shows and run `sudo goomba update`.
 - **Refresh the patch:** the change is small (about 100 lines in `src/login/auth_session.cpp`, `auth_session.h` and `otp_helpers.h`, each marked `[Goomba] Launch token`). In a LandSandBoat checkout at the new commit, make the same edits, then:

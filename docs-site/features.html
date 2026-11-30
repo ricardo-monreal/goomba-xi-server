@@ -34,10 +34,10 @@
   <main class="content">
     <article>
       <h1 class="page-title">Gameplay features</h1>
-<p>What Goomba XI changes from a stock LandSandBoat server, and where to change each thing. Everything here lives in this repository: edit the file, then <code>sudo goomba apply &amp;&amp; sudo goomba restart game</code>, and commit the change so it isn&#39;t lost on the next update.</p>
+<p>What Goomba XI changes from its base server — <a href="https://github.com/phoenixffxi/Phoenix" target="_blank" rel="noopener noreferrer">Phoenix</a>, a 75-era LandSandBoat fork — and where to change each thing. Everything here lives in this repository: edit the file, then <code>sudo goomba apply &amp;&amp; sudo goomba restart game</code>, and commit the change so it isn&#39;t lost on the next update. (The base server can be switched back to upstream LandSandBoat; see <a href="updating.html">updating.md</a>.)</p>
 <h2 id="era">Era</h2>
 <ul>
-<li>The original game, Rise of the Zilart, Chains of Promathia and Treasures of Aht Urhgan. Wings of the Goddess and later are off (<code>ENABLE_&lt;EXPANSION&gt;</code> in <code>settings/main.lua</code>; keep <code>GOOMBA_ERA_MODULES</code> in <code>/etc/goomba/goomba.conf</code> in step).</li>
+<li>The original game, Rise of the Zilart, Chains of Promathia and Treasures of Aht Urhgan. Wings of the Goddess and later are off (<code>ENABLE_&lt;EXPANSION&gt;</code> in <code>settings/main.lua</code>). On Phoenix the era is already restricted by its own modules; on upstream LandSandBoat, <code>GOOMBA_ERA_MODULES</code> in <code>/etc/goomba/goomba.conf</code> turns it on.</li>
 <li>Level cap 50, raised to 75 through Maat&#39;s Limit Break quests (<code>INITIAL_LEVEL_CAP</code>, <code>MAX_LEVEL</code>).</li>
 <li>Later systems (Records of Eminence, Field and Grounds of Valor manuals, home-point teleports, Mog Garden, …) are off.</li>
 </ul>
