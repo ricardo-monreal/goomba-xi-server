@@ -140,7 +140,43 @@ rsync -av publish/manifest.json goomba-admin@10.2.5.65:/srv/goomba/files/launche
 <td><a href="https://github.com/tirem/XIUI" target="_blank" rel="noopener noreferrer">tirem/XIUI</a> (with its icon submodule)</td>
 <td>Catalog → <strong>XIUI</strong></td>
 </tr>
+<tr>
+<td>Squads window</td>
+<td><a href="https://github.com/Hurami89/xi-forever-offline" target="_blank" rel="noopener noreferrer">xi-forever-offline</a> <code>addons-src/</code></td>
+<td>Catalog → <strong>servermenu</strong></td>
+</tr>
+<tr>
+<td>Gambits rule editor</td>
+<td>same</td>
+<td>Catalog → <strong>Gambits</strong></td>
+</tr>
+<tr>
+<td>Squad exp bar</td>
+<td>same</td>
+<td>Catalog → <strong>squadexp</strong></td>
+</tr>
+<tr>
+<td>Squad trade</td>
+<td>same</td>
+<td>Catalog → <strong>squadtrade</strong></td>
+</tr>
+<tr>
+<td>Squad dualbox panel</td>
+<td>same (needs <strong>followme</strong>)</td>
+<td>Catalog → <strong>squadpanel</strong></td>
+</tr>
+<tr>
+<td>Follow/assist helper</td>
+<td>same</td>
+<td>Catalog → <strong>followme</strong></td>
+</tr>
+<tr>
+<td>Self-rules (own character)</td>
+<td>same</td>
+<td>Catalog → <strong>autobox</strong></td>
+</tr>
 </tbody></table>
+<p>The squad/bot add-ons come from the base server&#39;s kit; players install them from <strong>Addons → Catalog</strong> like any other. The Squads window (<strong>servermenu</strong>) is the main one — it calls and commands squad mates and has a <strong>Bots</strong> tab for bot players in your party; <strong>Gambits</strong> edits their rule sets. (Goomba sets the rates, living world and bot roster from the server with <code>goomba</code> commands, so the kit&#39;s launcher &quot;Rates&quot; toggles are not shipped.)</p>
 <p><strong>Where: the file server (10.2.5.65), as root</strong> — in the LXC&#39;s console in Proxmox, or <code>pct enter &lt;id&gt;</code> on the Proxmox host. Not on the game server: there the script stops with &quot;This is the game server&quot;.</p>
 <pre><code class="language-bash">cd /opt/goomba-xi-server &amp;&amp; git pull
 bash tools/community-packs.sh --base-url http://10.2.5.65

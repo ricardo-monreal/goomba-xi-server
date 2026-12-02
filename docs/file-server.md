@@ -72,6 +72,15 @@ The launcher's **Addons** screen offers optional extras from the file server: **
 | TargetLines addon | [Jyouya/targetlines](https://github.com/Jyouya/targetlines) | Catalog → **TargetLines** |
 | MobDB addon | [ThornyFFXI/mobdb](https://github.com/ThornyFFXI/mobdb) | Catalog → **MobDB** |
 | XIUI addon | [tirem/XIUI](https://github.com/tirem/XIUI) (with its icon submodule) | Catalog → **XIUI** |
+| Squads window | [xi-forever-offline](https://github.com/Hurami89/xi-forever-offline) `addons-src/` | Catalog → **servermenu** |
+| Gambits rule editor | same | Catalog → **Gambits** |
+| Squad exp bar | same | Catalog → **squadexp** |
+| Squad trade | same | Catalog → **squadtrade** |
+| Squad dualbox panel | same (needs **followme**) | Catalog → **squadpanel** |
+| Follow/assist helper | same | Catalog → **followme** |
+| Self-rules (own character) | same | Catalog → **autobox** |
+
+The squad/bot add-ons come from the base server's kit; players install them from **Addons → Catalog** like any other. The Squads window (**servermenu**) is the main one — it calls and commands squad mates and has a **Bots** tab for bot players in your party; **Gambits** edits their rule sets. (Goomba sets the rates, living world and bot roster from the server with `goomba` commands, so the kit's launcher "Rates" toggles are not shipped.)
 
 **Where: the file server (10.2.5.65), as root** — in the LXC's console in Proxmox, or `pct enter <id>` on the Proxmox host. Not on the game server: there the script stops with "This is the game server".
 

@@ -11,6 +11,8 @@
 #   targetlines (Jyouya)         → addons/targetlines-<version>.zip      (Ashita addon)
 #   mobdb (ThornyFFXI)           → addons/mobdb-<version>.zip            (Ashita addon)
 #   XIUI (tirem)                 → addons/XIUI-<version>.zip             (Ashita addon, with submodules)
+#   xi-forever-offline (Hurami89)→ addons/{servermenu,Gambits,squadexp,  (squad & bot UI add-ons from
+#                                  squadtrade,squadpanel,followme,autobox}-<version>.zip   the base server's kit)
 #
 # then rebuilds launcher/pivot.json and launcher/addons.json with the launcher repository's
 # tools/make-catalogs.mjs and file-server/catalog-sources.json (names, descriptions, credits).
@@ -150,13 +152,34 @@ pack "$stage" "$FILES/addons" "XIUI-$ver.zip"
 rm -rf "$stage"
 XIUI_VER="$ver"
 
+# Squad and bot-player UI add-ons, from the base server's kit repository (xi-forever-offline).
+# These drive the in-game Squads window (servermenu, with a Bots tab), the Gambits rule editor and
+# the squad helpers. Each lives in that repo's addons-src/<name>/ folder.
+say "Squad & bot UI add-ons (xi-forever-offline)"
+xffo="$(fetch Hurami89/xi-forever-offline)"
+SQUAD_ADDONS=(servermenu Gambits squadexp squadtrade squadpanel followme autobox)
+SQUAD_JSON="{"
+for a in "${SQUAD_ADDONS[@]}"; do
+  asrc="$xffo/addons-src/$a"
+  if [[ ! -d "$asrc" ]]; then echo "  ! $a not in kit; skipped" >&2; continue; fi
+  ver="$(sed -n "s/^addon.version *= *'\([^']*\)'.*/\1/p" "$asrc/$a.lua" | head -1)"
+  ver="${ver:-$(commit_date "$xffo")}"
+  stage="$(mktemp -d)"
+  cp -r "$asrc" "$stage/$a"
+  find "$stage" -name .git -exec rm -rf {} + 2>/dev/null || true
+  pack "$stage" "$FILES/addons" "$a-$ver.zip"
+  rm -rf "$stage"
+  SQUAD_JSON+="\"$a\":\"$ver\","
+done
+SQUAD_JSON="${SQUAD_JSON%,}}"
+
 say "Catalogs (pivot.json, addons.json)"
 launcher="$(fetch "${LAUNCHER_REPO#https://github.com/}")"
 # catalog-sources.json lists every pack and addon the launcher can offer; point the entries for
 # these three at the zips just built (versions are dates from their repositories).
-node - "$launcher/file-server/catalog-sources.json" "$SRC/catalog-sources.json" "$MAPS_VER" "$XIVIEW_VER" "$TL_VER" "$MOBDB_VER" "$XIUI_VER" <<'JS'
+node - "$launcher/file-server/catalog-sources.json" "$SRC/catalog-sources.json" "$MAPS_VER" "$XIVIEW_VER" "$TL_VER" "$MOBDB_VER" "$XIUI_VER" "$SQUAD_JSON" <<'JS'
 const fs = require('fs')
-const [src, out, maps, xiview, tl, mobdb, xiui] = process.argv.slice(2)
+const [src, out, maps, xiview, tl, mobdb, xiui, squadJson] = process.argv.slice(2)
 const s = JSON.parse(fs.readFileSync(src, 'utf8'))
 const set = (list, id, version, file) => {
   const e = list.find((x) => (x.id ?? x.name) === id)
@@ -169,6 +192,9 @@ set(s.packs, 'xiview-widescreen', xiview, `packs/xiview-widescreen-${xiview}.zip
 set(s.addons, 'TargetLines', tl, `addons/targetlines-${tl}.zip`)
 set(s.addons, 'MobDB', mobdb, `addons/mobdb-${mobdb}.zip`)
 set(s.addons, 'XIUI', xiui, `addons/XIUI-${xiui}.zip`)
+for (const [name, version] of Object.entries(JSON.parse(squadJson || '{}'))) {
+  set(s.addons, name, version, `addons/${name}-${version}.zip`)
+}
 fs.writeFileSync(out, JSON.stringify(s, null, 2) + '\n')
 JS
 echo "  (other entries in catalog-sources.json without a zip here are reported as missing and left out; that is expected)"
