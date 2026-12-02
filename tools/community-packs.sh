@@ -167,6 +167,17 @@ for a in "${SQUAD_ADDONS[@]}"; do
   stage="$(mktemp -d)"
   cp -r "$asrc" "$stage/$a"
   find "$stage" -name .git -exec rm -rf {} + 2>/dev/null || true
+  # De-brand the player-visible text (window titles, add-on name/desc, tooltips) to Goomba XI.
+  # Case-sensitive and phrase-exact so the functional lower-case identifiers are left intact:
+  # xifo_ui.lua, the config/addons/xiforever/ path, the /xifogambits|/xifotheme|/xifoventure
+  # signals and the xifo-gambits-addon-data tag all stay, and the bare word "forever" is untouched.
+  # The FFXIPort GPL copyright notice names no brand, so it is preserved. Credit stays in the repo
+  # README/credits and docs.
+  find "$stage/$a" -type f \( -name '*.lua' -o -name '*.md' \) -print0 | xargs -0 sed -i \
+    -e 's/, like in the XIFO app//g' \
+    -e "s/the XIFO app's /the /g" \
+    -e 's/XI: Forever Offline/Goomba XI/g' \
+    -e 's/XIFO/Goomba XI/g'
   pack "$stage" "$FILES/addons" "$a-$ver.zip"
   rm -rf "$stage"
   SQUAD_JSON+="\"$a\":\"$ver\","
